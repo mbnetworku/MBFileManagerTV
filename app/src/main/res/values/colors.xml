@@ -1,0 +1,10 @@
+<resources>
+    <color name="bg">#151921</color>
+    <color name="panel">#151921</color>
+    <color name="row">#1D2430</color>
+    <color name="accent">#4DA3FF</color>
+    <color name="accent_dim">#17549C</color>
+    <color name="text">#EEF2F8</color>
+    <color name="text_dim">#8E99AB</color>
+    <color name="danger">#FF6B6B</color>
+</resources>

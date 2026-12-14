@@ -1,0 +1,10 @@
+// Where Gradle looks for plugins and libraries (same set-up as the other Kotlin apps on this PC).
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = 'MBFileManagerTV'
+include ':app'

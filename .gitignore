@@ -1,0 +1,12 @@
+# Build output and local machine settings
+build/
+app/build/
+.gradle/
+local.properties
+build.log
+*.apk
+# Signing key and its passwords: never publish these
+keystore.properties
+signing/
+*.jks
+*.keystore

@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// Signing key info lives in keystore.properties (kept next to the project, back it up).
+def keystoreProps = new Properties()
+def keystoreFile = rootProject.file('keystore.properties')
+if (keystoreFile.exists()) { keystoreFile.withInputStream { keystoreProps.load(it) } }
+
+android {
+    namespace 'com.mbclone.tvfm'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.mbclone.tvfilemanager'
+        minSdk 21
+        // Target 29 on purpose: old-style storage rules let a file manager on TV boxes reach USB/SD
+        // even where the "All files access" screen is missing (common on Android TV).
+        targetSdk 29
+        versionCode 17
+        versionName '2.1.2'
+        // TVs and phones use ARM chips; leaving out the x86 copies of the native engine keeps the app small.
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig keystoreFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+        debug { applicationIdSuffix '.debug' }
+    }
+    // The Play-Store-only "target API too old" lint rule must not stop a sideloaded TV build.
+    lint { abortOnError false; checkReleaseBuilds false }
+    kotlinOptions { jvmTarget = '17' }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    dependenciesInfo { includeInApk = false; includeInBundle = false }
+    // Several libraries ship the same metadata files; they are not needed at run time.
+    packaging { resources { excludes += ['/META-INF/**', '/OSGI-INF/**', 'DebugProbesKt.bin'] } }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'androidx.documentfile:documentfile:1.0.0'
+    // Video/music player (same version the YouTube app on this PC already uses).
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-ui:1.4.1'
+    // Video editor: shrink/re-encode.
+    implementation 'androidx.media3:media3-transformer:1.4.1'
+    implementation 'androidx.media3:media3-effect:1.4.1'
+    implementation 'androidx.media3:media3-common:1.4.1'
+    // Network and cloud: web calls, FTP, SSH/SFTP, Windows shares (SMB).
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'commons-net:commons-net:3.11.1'
+    implementation 'com.github.mwiede:jsch:0.2.20'
+    implementation 'eu.agno3.jcifs:jcifs-ng:2.1.10'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
+    implementation 'org.slf4j:slf4j-api:1.7.36'
+    // Archives: libarchive, a native (C) engine - ZIP, RAR/RAR5, 7z, TAR, GZ/BZ2/XZ/ZST, ISO and more.
+    implementation 'me.zhanghai.android.libarchive:library:1.1.5'
+}

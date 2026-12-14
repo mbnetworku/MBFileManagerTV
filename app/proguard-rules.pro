@@ -1,0 +1,19 @@
+# Libraries that look classes up by name or reference optional desktop classes.
+-keep class jcifs.** { *; }
+-keep class com.jcraft.jsch.** { *; }
+-keep class org.bouncycastle.** { *; }
+-dontwarn jcifs.**
+-dontwarn com.jcraft.jsch.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.slf4j.**
+-dontwarn javax.servlet.**
+-dontwarn java.lang.management.**
+-dontwarn org.ietf.jgss.**
+-dontwarn javax.naming.**
+-dontwarn org.apache.logging.log4j.**
+-dontwarn org.newsclub.net.unix.**
+-dontwarn com.sun.jna.**
+-dontwarn org.graalvm.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**
+-keep class me.zhanghai.android.libarchive.** { *; }

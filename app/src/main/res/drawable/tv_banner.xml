@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen banner (16:9) shown in the Android TV launcher. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><solid android:color="#161B24" /></shape></item>
+    <item android:gravity="center" android:width="110dp" android:height="110dp">
+        <vector android:width="110dp" android:height="110dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#F5B73B" android:pathData="M12,24h30l6,10h48v54H12z" />
+            <path android:fillColor="#FFD166" android:pathData="M12,40h84v48H12z" />
+        </vector>
+    </item>
+</layer-list>

@@ -1,0 +1,18 @@
+<resources>
+    <!-- Dark theme with no action bar; the app draws its own toolbar so D-pad focus is predictable. -->
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="colorAccent">@color/accent</item>
+        <item name="colorPrimary">@color/panel</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="alertDialogTheme">@style/DialogTheme</item>
+    </style>
+    <style name="DialogTheme" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:background">#1E2430</item>
+        <item name="colorAccent">@color/accent</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_dim</item>
+        <item name="android:windowMinWidthMajor">45%</item>
+        <item name="android:windowMinWidthMinor">60%</item>
+    </style>
+</resources>
