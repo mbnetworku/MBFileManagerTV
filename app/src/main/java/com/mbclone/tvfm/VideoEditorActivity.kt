@@ -288,7 +288,7 @@ class VideoEditorActivity : AppCompatActivity() {
     private fun finishedMsg(out: File) {
         MediaScannerConnection.scanFile(this, arrayOf(out.path), null, null)
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Saved").setMessage("${out.name}\n${Util.size(out.length())}\nin ${out.parent}")
-            .setPositiveButton("OK", null).show()
+            .setPositiveButton("OK", null).showTv()
     }
 
     // ---------- Lossless save ----------
@@ -317,7 +317,7 @@ class VideoEditorActivity : AppCompatActivity() {
             } finally { if (part.exists()) part.delete() }
             ui.post {
                 dlg.dismiss(); busy = false
-                if (err == null) finishedMsg(out) else if (err != "Cancelled") AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Could not save").setMessage(err).setPositiveButton("OK", null).show()
+                if (err == null) finishedMsg(out) else if (err != "Cancelled") AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Could not save").setMessage(err).setPositiveButton("OK", null).showTv()
                 else Util.toast(this, "Cancelled")
             }
         }
@@ -330,7 +330,7 @@ class VideoEditorActivity : AppCompatActivity() {
         val names = arrayOf("1080p (Full HD)", "720p (HD)", "480p", "360p (smallest)")
         val heights = intArrayOf(1080, 720, 480, 360)
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Shrink to…")
-            .setItems(names) { _, i -> shrink(heights[i]) }.show()
+            .setItems(names) { _, i -> shrink(heights[i]) }.showTv()
     }
 
     private fun shrink(height: Int) {
@@ -358,7 +358,7 @@ class VideoEditorActivity : AppCompatActivity() {
                     ui.removeCallbacksAndMessages(null); ui.post(tick)
                     dlg.dismiss(); busy = false; part.delete()
                     if (e.errorCode != ExportException.ERROR_CODE_FAILED_RUNTIME_CHECK || e.message?.contains("cancel", true) != true)
-                        AlertDialog.Builder(this@VideoEditorActivity, R.style.DialogTheme).setTitle("Could not shrink").setMessage(e.message ?: e.errorCodeName).setPositiveButton("OK", null).show()
+                        AlertDialog.Builder(this@VideoEditorActivity, R.style.DialogTheme).setTitle("Could not shrink").setMessage(e.message ?: e.errorCodeName).setPositiveButton("OK", null).showTv()
                 }
             }).build()
         transformer = t

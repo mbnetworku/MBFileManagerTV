@@ -13,6 +13,13 @@
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_dim</item>
         <item name="android:windowMinWidthMajor">45%</item>
+        <!-- Show which line of a menu the remote is on (a blue outline), otherwise it is invisible on a TV. -->
+        <item name="android:listViewStyle">@style/DialogList</item>
         <item name="android:windowMinWidthMinor">60%</item>
+    </style>
+    <!-- Lists inside dialogs: the line the remote is on gets a blue outline. -->
+    <style name="DialogList" parent="@android:style/Widget.Material.ListView">
+        <item name="android:listSelector">@drawable/bg_focusable</item>
+        <item name="android:drawSelectorOnTop">false</item>
     </style>
 </resources>

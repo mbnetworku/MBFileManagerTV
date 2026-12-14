@@ -526,7 +526,7 @@ class PhotoEditorActivity : AppCompatActivity() {
             dirty -> AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Leave without saving?")
                 .setMessage("Your changes will be lost.").setNegativeButton("Keep editing", null)
                 .setNeutralButton("Save") { _, _ -> saveDialog() }
-                .setPositiveButton("Discard") { _, _ -> finish() }.show()
+                .setPositiveButton("Discard") { _, _ -> finish() }.showTv()
             else -> finish()
         }
     }
@@ -555,6 +555,6 @@ class PhotoEditorActivity : AppCompatActivity() {
                         runOnUiThread { hint.text = "Save failed"; Util.toast(this, "Could not save: ${Ops.explain(e)}") }
                     }
                 }
-            }.show()
+            }.showTv()
     }
 }

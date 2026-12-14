@@ -245,7 +245,7 @@ class OfficeActivity : AppCompatActivity() {
                     AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Cannot show this file")
                         .setMessage(msg + "\n\nYou can try opening it with another app on the TV.")
                         .setPositiveButton("Open with another app") { _, _ -> Util.open(this, file); finish() }
-                        .setNegativeButton("Close") { _, _ -> finish() }.show()
+                        .setNegativeButton("Close") { _, _ -> finish() }.showTv()
                 }
             }
         }
@@ -320,7 +320,7 @@ class OfficeActivity : AppCompatActivity() {
         try {
             Fs.openOut(applicationContext, out).use { pdf.writeTo(it) }
             android.media.MediaScannerConnection.scanFile(this, arrayOf(out.path), null, null)
-            AlertDialog.Builder(this, R.style.DialogTheme).setTitle("PDF saved").setMessage("${out.name}\n$n page(s)").setPositiveButton("OK", null).show()
+            AlertDialog.Builder(this, R.style.DialogTheme).setTitle("PDF saved").setMessage("${out.name}\n$n page(s)").setPositiveButton("OK", null).showTv()
         } catch (e: Throwable) { Util.toast(this, "Could not save the PDF: ${Ops.explain(e)}") }
         finally { pdf.close() }
     }
@@ -337,7 +337,7 @@ class OfficeActivity : AppCompatActivity() {
             scr.hint.text = "Sheet ${i + 1} of ${sheets.size}: ${sheets[i].name}   •   ${sheets[i].rows.size} rows × ${sheets[i].cols} columns" + if (sheets[i].truncated) "   (first 5000 rows shown)" else ""
         }
         if (sheets.size > 1) scr.bar.addView(Ui.button(this, "Choose sheet") {
-            AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Sheets").setItems(sheets.map { it.name }.toTypedArray()) { _, i -> open(i); grid.requestFocus() }.show()
+            AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Sheets").setItems(sheets.map { it.name }.toTypedArray()) { _, i -> open(i); grid.requestFocus() }.showTv()
         }, 0)
         scr.root.addView(cellInfo)
         scr.root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))

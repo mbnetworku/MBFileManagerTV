@@ -173,6 +173,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var actionBar: LinearLayout
     private lateinit var iconView: android.widget.ImageView
     private lateinit var iconSelect: android.widget.ImageView
+    private lateinit var iconPaste: android.widget.ImageView
     private var gridMode = true
     private var firstFocus = true
     private var libMode: Lib? = null
@@ -247,10 +248,12 @@ class MainActivity : AppCompatActivity() {
         }
         iconView = iconBtn(R.drawable.ic_view_grid) { toggleView() }
         iconSelect = iconBtn(R.drawable.ic_checkbox) { toggleSelectMode() }
+        iconPaste = iconBtn(R.drawable.ic_paste) { paste() }.also { it.visibility = View.GONE }     // shown only when something is waiting to be pasted
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         if (compact) top.addView(iconBtn(R.drawable.ic_menu) { showPlaces() })
         top.addView(iconBtn(R.drawable.ic_back) { goBack() })
         top.addView(titleText, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(iconPaste)
         top.addView(iconSelect)
         top.addView(iconBtn(R.drawable.ic_search) { searchDialog() })
         top.addView(iconBtn(R.drawable.ic_add) { addMenu() })
@@ -573,6 +576,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showEntries(focusName: String?) {
+        // If the cursor was in the files (not in the left panel) before the list changed, keep it there afterwards.
+        val keepInContent = !sideList.hasFocus()
         val items = if (searchMode) all else sorted(all)
         adapter.items = items
         adapter.selected = selected
@@ -588,16 +593,16 @@ class MainActivity : AppCompatActivity() {
         if (idx < 0) idx = if (lastPos in items.indices && focusName == null) lastPos else 0
         if (items.isNotEmpty()) {
             list.scrollToPosition(idx)
-            focusRow(idx, 0)
+            focusRow(idx, 0, keepInContent)
         }
     }
 
     /** Puts the remote's focus on a list row; retries a few times because rows appear a moment after loading. */
-    private fun focusRow(idx: Int, attempt: Int) {
+    private fun focusRow(idx: Int, attempt: Int, force: Boolean = false) {
         val v = list.findViewHolderForAdapterPosition(idx)?.itemView
         // The cursor goes to the files, except when the user is working in the left panel on purpose.
-        if (v != null) { if (!sideList.hasFocus() || attempt == 0 || firstFocus) { v.requestFocus(); firstFocus = false }; return }
-        if (attempt < 12) ui.postDelayed({ focusRow(idx, attempt + 1) }, 60) else list.requestFocus()
+        if (v != null) { if (force || !sideList.hasFocus() || attempt == 0 || firstFocus) { v.requestFocus(); firstFocus = false }; return }
+        if (attempt < 12) ui.postDelayed({ focusRow(idx, attempt + 1, force) }, 60) else if (force) list.requestFocus()
     }
 
     /** Runs an action on the ticked items, or on the item under the cursor if nothing is ticked. */
@@ -623,13 +628,13 @@ class MainActivity : AppCompatActivity() {
                     6 -> withTargets { properties(it) }
                     7 -> helpDialog()
                 }
-            }.show()
+            }.showTv()
     }
 
     /** The "+" button: new folder or new empty text file. */
     private fun addMenu() {
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Create")
-            .setItems(arrayOf("New folder", "New text file")) { _, i -> if (i == 0) newFolder() else newTextFile() }.show()
+            .setItems(arrayOf("New folder", "New text file")) { _, i -> if (i == 0) newFolder() else newTextFile() }.showTv()
     }
 
     private fun newTextFile() {
@@ -653,13 +658,16 @@ class MainActivity : AppCompatActivity() {
                 "• Several files: press Select, press OK on each one, then Copy / Cut / Delete.\n" +
                 "• Hold OK (or MENU) on a file for the full list of actions.\n" +
                 "• USB drives appear on the left under DRIVES.")
-            .setPositiveButton("OK", null).show()
+            .setPositiveButton("OK", null).showTv()
     }
 
     private fun refreshList() {
+        // Keep the cursor on the files after ticking/copying, instead of letting it fall into the left panel.
+        val keep = !sideList.hasFocus()
         adapter.selected = selected
         adapter.notifyDataSetChanged()
         updateStatus()
+        if (keep && adapter.items.isNotEmpty()) focusRow(lastPos.coerceIn(0, adapter.items.size - 1), 0, true)
     }
 
     private fun updateFree() {
@@ -677,6 +685,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateButtons() {
         updateActionBar()
+        iconPaste.visibility = if (clip.isNotEmpty()) View.VISIBLE else View.GONE
         iconSelect.setColorFilter(if (selectMode || selected.isNotEmpty()) 0xFF4DA3FF.toInt() else 0xFFE6ECF5.toInt())
     }
 
@@ -701,7 +710,7 @@ class MainActivity : AppCompatActivity() {
             .setSingleChoiceItems(names, prefs.getInt("sort", 0)) { d, which ->
                 prefs.edit().putInt("sort", which).apply(); d.dismiss()
                 showEntries(null)
-            }.show()
+            }.showTv()
     }
 
     // =====================================================================================
@@ -813,7 +822,7 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this, R.style.DialogTheme)
             .setTitle(if (single) e.file.name else "${t.size} items")
             .setItems(labels.toTypedArray()) { _, i -> acts[i]() }
-            .show()
+            .showTv()
     }
 
     override fun onKeyDown(code: Int, ev: KeyEvent): Boolean {
@@ -854,7 +863,7 @@ class MainActivity : AppCompatActivity() {
                 if (need > free) {
                     AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Not enough space")
                         .setMessage("Need ${Util.size(need)} but only ${Util.size(free)} is free on the destination.")
-                        .setPositiveButton("OK", null).show()
+                        .setPositiveButton("OK", null).showTv()
                     return@ensureWritable
                 }
             }
@@ -872,7 +881,7 @@ class MainActivity : AppCompatActivity() {
                     .setPositiveButton("Keep both") { _, _ -> startTransfer(sources, dest, move, Conflict.KEEP_BOTH) }
                     .setNeutralButton("Replace") { _, _ -> startTransfer(sources, dest, move, Conflict.REPLACE) }
                     .setNegativeButton("Skip those") { _, _ -> startTransfer(sources, dest, move, Conflict.SKIP) }
-                    .show()
+                    .showTv()
             }
         }
     }
@@ -901,7 +910,7 @@ class MainActivity : AppCompatActivity() {
                 AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Cannot write to ${vol.label}")
                     .setMessage("Android blocks writing to this drive and this TV has no folder picker to allow it.\n" +
                             "Try formatting the drive as exFAT/NTFS, or give the app 'All files access'.")
-                    .setPositiveButton("OK", null).show()
+                    .setPositiveButton("OK", null).showTv()
                 return
             }
             AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Allow writing to ${vol.label}")
@@ -911,11 +920,11 @@ class MainActivity : AppCompatActivity() {
                     pendingAfterGrant = then
                     try { startActivityForResult(picker, REQ_TREE) } catch (_: Throwable) { Util.toast(this, "Cannot open the folder picker") }
                 }
-                .setNegativeButton("Cancel", null).show()
+                .setNegativeButton("Cancel", null).showTv()
         } else {
             AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Cannot write here")
                 .setMessage("${dir.path}\nis read-only for this app. Check that the storage permission is allowed.")
-                .setPositiveButton("OK", null).show()
+                .setPositiveButton("OK", null).showTv()
         }
     }
 
@@ -1011,7 +1020,7 @@ class MainActivity : AppCompatActivity() {
     private fun showErrors(title: String, st: OpState) {
         val shown = st.errors.take(25).joinToString("\n\n") + if (st.errors.size > 25) "\n\n…and ${st.errors.size - 25} more" else ""
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("$title: ${st.errors.size} problem(s)")
-            .setMessage(shown).setPositiveButton("OK", null).show()
+            .setMessage(shown).setPositiveButton("OK", null).showTv()
     }
 
     // =====================================================================================
@@ -1025,7 +1034,7 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Move to Trash") { _, _ -> toTrash(files) }
             .setNeutralButton("Delete forever") { _, _ -> deleteForever(files) }
-            .show()
+            .showTv()
     }
 
     private fun deleteForever(files: List<File>) {
@@ -1042,7 +1051,7 @@ class MainActivity : AppCompatActivity() {
                 else AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Cannot use the Trash for ${failed.size} item(s)")
                     .setMessage("Delete them forever instead?")
                     .setNegativeButton("No", null)
-                    .setPositiveButton("Delete forever") { _, _ -> deleteForever(failed) }.show()
+                    .setPositiveButton("Delete forever") { _, _ -> deleteForever(failed) }.showTv()
             }
         }
     }
@@ -1113,7 +1122,7 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle(arc.name)
             .setItems(arrayOf("Extract to a new folder", "View contents", "Cancel")) { _, i ->
                 when (i) { 0 -> askPasswordThen(arc) { pw -> doExtract(arc, pw) }; 1 -> askPasswordThen(arc) { pw -> viewContents(arc, pw) } }
-            }.show()
+            }.showTv()
     }
 
     /** Asks for the password only when the archive really is protected. */
@@ -1145,7 +1154,7 @@ class MainActivity : AppCompatActivity() {
                     setTextColor(getColor(R.color.text)); setPadding(dp(20), dp(10), dp(20), dp(10)); isFocusable = true }
                 val sv = ScrollView(this).apply { addView(tv) }
                 AlertDialog.Builder(this, R.style.DialogTheme).setTitle("${res.size} item(s), ${Util.size(total)} unpacked").setView(sv)
-                    .setPositiveButton("Extract") { _, _ -> doExtract(arc, pw) }.setNegativeButton("Close", null).show()
+                    .setPositiveButton("Extract") { _, _ -> doExtract(arc, pw) }.setNegativeButton("Close", null).showTv()
             }
         }
     }
@@ -1161,7 +1170,7 @@ class MainActivity : AppCompatActivity() {
         } else "${files.size} items selected\n"
         tv.text = head + "Size: calculating…"
         val dlg = AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Properties").setView(tv)
-            .setPositiveButton("OK", null).show()
+            .setPositiveButton("OK", null).showTv()
         bg.execute {
             var n = 0; var folders = 0
             fun count(f: File) { if (f.isDirectory) { folders++; f.listFiles()?.forEach { if (!Ops.isLink(it)) count(it) } } else n++ }

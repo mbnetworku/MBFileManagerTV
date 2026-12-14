@@ -27,6 +27,7 @@ import com.mbclone.tvfm.RowAdapter
 import com.mbclone.tvfm.TextEditorActivity
 import com.mbclone.tvfm.Ui
 import com.mbclone.tvfm.Util
+import com.mbclone.tvfm.showTv
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -76,7 +77,7 @@ class RemoteHomeActivity : AppCompatActivity() {
             is LanScan.Host -> {
                 val types = t.services.map { when (it) { "SMB" -> Types.SMB; "FTP" -> Types.FTP; else -> Types.SFTP } }
                 AlertDialog.Builder(this, R.style.DialogTheme).setTitle(t.ip)
-                    .setItems(types.map { Types.label(it) }.toTypedArray()) { _, i -> connForm(types[i], null, t.ip) }.show()
+                    .setItems(types.map { Types.label(it) }.toTypedArray()) { _, i -> connForm(types[i], null, t.ip) }.showTv()
             }
             "none" -> addDialog()
         }
@@ -92,15 +93,15 @@ class RemoteHomeActivity : AppCompatActivity() {
                 "Remove" -> AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Remove ${c.name}?")
                     .setMessage("Only the saved login is removed. Nothing is deleted on the server.")
                     .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Remove") { _, _ -> ConnStore.delete(this, c.id); render() }.show()
+                    .setPositiveButton("Remove") { _, _ -> ConnStore.delete(this, c.id); render() }.showTv()
             }
-        }.show()
+        }.showTv()
     }
 
     private fun addDialog() {
         val types = listOf(Types.SMB, Types.FTP, Types.SFTP, Types.WEBDAV, Types.FTPS)
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Add connection")
-            .setItems(types.map { Types.label(it) }.toTypedArray()) { _, i -> connForm(types[i], null, null) }.show()
+            .setItems(types.map { Types.label(it) }.toTypedArray()) { _, i -> connForm(types[i], null, null) }.showTv()
     }
 
     /** Form for FTP/SFTP/SMB/WebDAV. [existing] prefilled when editing; [host] prefilled from the network scan. */
@@ -235,7 +236,7 @@ class RemoteBrowserActivity : AppCompatActivity() {
     }
 
     private fun error(title: String, e: Throwable) {
-        AlertDialog.Builder(this, R.style.DialogTheme).setTitle(title).setMessage(Ops.explain(e)).setPositiveButton("OK", null).show()
+        AlertDialog.Builder(this, R.style.DialogTheme).setTitle(title).setMessage(Ops.explain(e)).setPositiveButton("OK", null).showTv()
     }
 
     // ---------- Clicks and selection ----------
@@ -313,7 +314,7 @@ class RemoteBrowserActivity : AppCompatActivity() {
                 hasUp && i == 1 -> pickFolder(up!!, cb)
                 else -> pickFolder(subs[i - (if (hasUp) 2 else 1)], cb)
             }
-        }.setNegativeButton("Cancel", null).show()
+        }.setNegativeButton("Cancel", null).showTv()
     }
 
     private fun download(items: List<REntry>) {
@@ -368,7 +369,7 @@ class RemoteBrowserActivity : AppCompatActivity() {
         if (files.isEmpty()) {
             AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Nothing to upload")
                 .setMessage("Go back to the main file list, highlight files, press Copy, then open this connection and press Upload.")
-                .setPositiveButton("OK", null).show(); return
+                .setPositiveButton("OK", null).showTv(); return
         }
         val dir = stack.last().first
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Upload ${files.size} item(s) here?")
@@ -392,7 +393,7 @@ class RemoteBrowserActivity : AppCompatActivity() {
                     }
                     files.forEach { put(it, dir) }
                 }) { _, err -> if (err == null) Util.toast(this, "Upload finished") else error("Upload", Exception(err)); reload() }
-            }.show()
+            }.showTv()
     }
 
     // ---------- Open ----------
@@ -448,6 +449,6 @@ class RemoteBrowserActivity : AppCompatActivity() {
                     items.forEach { try { fs!!.delete(it) } catch (e: Throwable) { bad += "${it.name} — ${Ops.explain(e)}\n" } }
                     ui.post { selected.clear(); selectMode = false; reload(); if (bad.isNotEmpty()) error("Some items were not deleted", Exception(bad)) }
                 }
-            }.show()
+            }.showTv()
     }
 }

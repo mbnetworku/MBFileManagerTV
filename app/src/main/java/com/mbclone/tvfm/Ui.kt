@@ -133,3 +133,44 @@ class RailButton(ctx: Context, icon: Int, label: String, compact: Boolean) : Lin
                        else LayoutParams(0, -2, 1f).apply { rightMargin = (5 * d).toInt() }
     }
 }
+
+/**
+ * Dialog menus (setItems / choice lists) do not show which line the TV remote is on. This swaps the plain list for
+ * a column of real focusable rows (the same blue outline as everywhere else) and keeps clicks working.
+ */
+private fun tvSelector(list: android.widget.ListView?) {
+    list ?: return
+    val ctx = list.context
+    val parent = list.parent as? android.view.ViewGroup ?: return
+    val ad = list.adapter ?: return
+    val d = ctx.resources.displayMetrics.density
+    val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding((8 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt()) }
+    for (i in 0 until ad.count) {
+        val src = ad.getView(i, null, list)
+        val label = (src.findViewById<TextView>(android.R.id.text1)?.text ?: (src as? TextView)?.text ?: "").toString()
+        val checked = try { list.isItemChecked(i) } catch (_: Throwable) { false }
+        box.addView(TextView(ctx).apply {
+            text = (if (checked) "●  " else "") + label
+            textSize = 16f; setTextColor(ctx.getColor(R.color.text))
+            setPadding((16 * d).toInt(), (12 * d).toInt(), (16 * d).toInt(), (12 * d).toInt())
+            background = ctx.getDrawable(R.drawable.bg_focusable)
+            isFocusable = true; isClickable = true
+            setOnClickListener { list.performItemClick(this, i, ad.getItemId(i)) }
+        }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, (2 * d).toInt(), 0, (2 * d).toInt()) })
+    }
+    val at = parent.indexOfChild(list)
+    val lp = list.layoutParams
+    parent.removeView(list)
+    parent.addView(android.widget.ScrollView(ctx).apply { addView(box) }, at, lp)
+    // Start on the ticked line for choice lists, otherwise on the first line.
+    val first = (0 until box.childCount).firstOrNull { try { list.isItemChecked(it) } catch (_: Throwable) { false } } ?: 0
+    box.getChildAt(first)?.requestFocus()
+}
+
+fun android.app.AlertDialog.Builder.showTv(): android.app.AlertDialog {
+    val d = create(); d.show(); tvSelector(d.listView); return d
+}
+
+fun androidx.appcompat.app.AlertDialog.Builder.showTv(): androidx.appcompat.app.AlertDialog {
+    val d = create(); d.show(); tvSelector(d.listView); return d
+}

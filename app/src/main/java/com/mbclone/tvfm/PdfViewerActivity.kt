@@ -125,7 +125,7 @@ class PdfViewerActivity : AppCompatActivity() {
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Go to page").setView(et)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Go") { _, _ -> et.text.toString().toIntOrNull()?.let { showPage((it - 1).coerceIn(0, pageCount - 1)) } }
-            .show()
+            .showTv()
     }
 
     override fun onKeyDown(code: Int, ev: KeyEvent): Boolean {

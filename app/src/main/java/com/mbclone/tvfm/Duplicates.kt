@@ -126,6 +126,6 @@ class DuplicatesActivity : AppCompatActivity() {
                         marked.clear(); render()
                     }
                 }
-            }.show()
+            }.showTv()
     }
 }

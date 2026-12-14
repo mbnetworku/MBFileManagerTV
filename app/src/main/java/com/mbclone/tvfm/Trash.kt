@@ -109,7 +109,7 @@ class TrashActivity : AppCompatActivity() {
                     0 -> { if (!Trash.restore(this, t)) Util.toast(this, "Could not restore"); reload() }
                     1 -> { Trash.erase(this, t); reload() }
                 }
-            }.show()
+            }.showTv()
     }
 
     private fun restoreAll() {
@@ -126,6 +126,6 @@ class TrashActivity : AppCompatActivity() {
             .setPositiveButton("Empty") { _, _ ->
                 val l = items
                 bg.execute { l.forEach { Trash.erase(this, it) }; runOnUiThread { reload() } }
-            }.show()
+            }.showTv()
     }
 }

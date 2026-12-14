@@ -70,6 +70,6 @@ class TextEditorActivity : AppCompatActivity() {
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Unsaved changes")
             .setMessage("Close without saving?")
             .setNegativeButton("Keep editing", null)
-            .setPositiveButton("Discard") { _, _ -> finish() }.show()
+            .setPositiveButton("Discard") { _, _ -> finish() }.showTv()
     }
 }

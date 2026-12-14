@@ -67,7 +67,7 @@ class AppsActivity : AppCompatActivity() {
                     3 -> try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${p.packageName}"))) }
                          catch (_: Throwable) { Util.toast(this, "This TV has no app info screen") }
                 }
-            }.show()
+            }.showTv()
     }
 
     /** Copies the app's APK to Download/AppBackups. */
