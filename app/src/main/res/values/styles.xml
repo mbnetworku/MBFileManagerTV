@@ -1,23 +1,28 @@
 <resources>
-    <!-- Dark theme with no action bar; the app draws its own toolbar so D-pad focus is predictable. -->
-    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+    <!-- Light glass theme with no action bar; the app draws its own toolbar for predictable remote focus. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">#FFF8FAFC</item>
+        <item name="android:navigationBarColor">#FFF8FAFC</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="colorPrimary">@color/panel</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="alertDialogTheme">@style/DialogTheme</item>
     </style>
-    <style name="DialogTheme" parent="Theme.AppCompat.Dialog.Alert">
-        <item name="android:background">#1E2430</item>
+    <style name="DialogTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/glass_dialog</item>
+        <item name="android:backgroundDimAmount">0.34</item>
         <item name="colorAccent">@color/accent</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_dim</item>
         <item name="android:windowMinWidthMajor">45%</item>
-        <!-- Show which line of a menu the remote is on (a blue outline), otherwise it is invisible on a TV. -->
+        <!-- Show a clear blue focus border on the menu row selected by the remote. -->
         <item name="android:listViewStyle">@style/DialogList</item>
         <item name="android:windowMinWidthMinor">60%</item>
     </style>
-    <!-- Lists inside dialogs: the line the remote is on gets a blue outline. -->
+    <!-- Lists inside dialogs use the same focus treatment as the browser. -->
     <style name="DialogList" parent="@android:style/Widget.Material.ListView">
         <item name="android:listSelector">@drawable/bg_focusable</item>
         <item name="android:drawSelectorOnTop">false</item>

@@ -18,8 +18,8 @@ android {
         // Target 29 on purpose: old-style storage rules let a file manager on TV boxes reach USB/SD
         // even where the "All files access" screen is missing (common on Android TV).
         targetSdk 29
-        versionCode 23
-        versionName '2.1.8'
+        versionCode 40
+        versionName '3.3.8'
         // TVs and phones use ARM chips; leaving out the x86 copies of the native engine keeps the app small.
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }

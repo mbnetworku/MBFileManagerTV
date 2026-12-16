@@ -148,18 +148,20 @@ class Ops(private val ctx: Context, private val st: OpState) {
             when {
                 sameSpot || policy == Conflict.KEEP_BOTH -> target = uniqueName(destDir, src.name, isDir)
                 policy == Conflict.SKIP -> { st.doneBytes += sizeOf(src); return }
-                policy == Conflict.REPLACE && !(isDir && target.isDirectory) -> {
-                    // Replace a file (or a folder by a file): remove the old one first.
-                    if (!Fs.delete(ctx, target)) throw IOException("Cannot replace the existing item")
-                }
+                policy == Conflict.REPLACE && isDir != target.isDirectory ->
+                    throw IOException("File and folder names conflict. Choose Keep both.")
+                isDir && isInside(target, src) ->
+                    throw IOException("Cannot merge a folder into its own ancestor")
                 // Folder onto folder with REPLACE: merge, overwriting files inside.
             }
         }
 
         if (move) {
             // Fast path: same drive → instant rename, no data copied.
-            if (!target.exists() && src.renameTo(target)) {
-                st.doneBytes += 0
+            val sourceVolume = Volumes.of(ctx, src)
+            val destinationVolume = Volumes.of(ctx, destDir)
+            if (!target.exists() && sourceVolume?.root == destinationVolume?.root && src.renameTo(target)) {
+                st.doneBytes += sizeOf(target)
                 st.touched.add(target.path); st.touched.add(src.path)
                 return
             }
@@ -180,8 +182,10 @@ class Ops(private val ctx: Context, private val st: OpState) {
 
     private fun copyNode(src: File, dst: File) {
         check()
+        if (isLink(src) || isLink(dst)) throw IOException("Cannot safely transfer a symbolic link")
+        if (dst.exists() && src.isDirectory != dst.isDirectory)
+            throw IOException("File and folder names conflict. Choose Keep both.")
         if (src.isDirectory) {
-            if (isLink(src)) return                                    // do not follow links
             if (!Fs.mkdirs(ctx, dst)) throw IOException("Cannot create folder ${dst.name}")
             val kids = src.listFiles() ?: throw IOException("Cannot read folder ${src.name}")
             for (k in kids) {
@@ -193,7 +197,22 @@ class Ops(private val ctx: Context, private val st: OpState) {
             }
             Fs.setModified(dst, src.lastModified())
         } else {
-            copyFile(src, dst)
+            if (dst.exists()) replaceFile(src, dst) else copyFile(src, dst)
+        }
+    }
+
+    /** Commit the replacement only after all bytes arrive. A volume that refuses
+     * a same-directory rename retains the original file. */
+    private fun replaceFile(src: File, dst: File) {
+        val staged = File.createTempFile(".mbfm-", ".part", dst.parentFile)
+        try {
+            copyFile(src, staged)
+            check()
+            android.system.Os.rename(staged.path, dst.path)
+            st.touched.add(dst.path)
+        } finally {
+            st.touched.remove(staged.path)
+            staged.delete()
         }
     }
 
@@ -228,7 +247,8 @@ class Ops(private val ctx: Context, private val st: OpState) {
                 }
             }
             // Verify: the copy must have the same size as the original (SAF files are measured via DocumentFile).
-            val got = if (dst.exists()) dst.length() else (Fs.docFor(ctx, dst, false)?.length() ?: srcLen)
+            val got = if (dst.exists()) dst.length() else (Fs.docFor(ctx, dst, false)?.length()
+                ?: throw IOException("Cannot verify the copied file"))
             if (got != srcLen) throw IOException("Copy is incomplete ($got of $srcLen bytes)")
             Fs.setModified(dst, src.lastModified())
             st.touched.add(dst.path)

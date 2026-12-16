@@ -29,7 +29,7 @@ object Ui {
     fun dp(ctx: Context, v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
 
     fun button(ctx: Context, text: String, onClick: () -> Unit): TextView = TextView(ctx).apply {
-        this.text = text; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; maxLines = 1
+        this.text = text; minHeight = dp(ctx, 46); textSize = 14f; setTextColor(ctx.getColor(R.color.text)); gravity = Gravity.CENTER; maxLines = 1
         setPadding(dp(ctx, 12), dp(ctx, 7), dp(ctx, 12), dp(ctx, 7))
         background = ctx.getDrawable(R.drawable.bg_button)
         isFocusable = true; isClickable = true
@@ -46,7 +46,7 @@ object Ui {
             setBackgroundColor(ctx.getColor(R.color.bg))
             setPadding(dp(ctx, 24), dp(ctx, 14), dp(ctx, 24), dp(ctx, 10))
         }
-        val title = TextView(ctx).apply { text = titleText; textSize = 20f; setTextColor(ctx.getColor(R.color.text)) }
+        val title = TextView(ctx).apply { text = titleText; textSize = 24f; typeface = android.graphics.Typeface.DEFAULT_BOLD; setTextColor(ctx.getColor(R.color.text)) }
         val hint = TextView(ctx).apply { textSize = 12f; setTextColor(ctx.getColor(R.color.text_dim)); setPadding(0, 0, 0, dp(ctx, 4)) }
         val bar = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(ctx, 4), 0, dp(ctx, 8)) }
         val list = ListView(ctx).apply {
@@ -122,11 +122,17 @@ class RailButton(ctx: Context, icon: Int, label: String, compact: Boolean) : Lin
     init {
         orientation = VERTICAL; gravity = Gravity.CENTER
         val d = ctx.resources.displayMetrics.density
-        setPadding((4 * d).toInt(), (6 * d).toInt(), (4 * d).toInt(), (5 * d).toInt())
+        setPadding((3 * d).toInt(), (4 * d).toInt(), (3 * d).toInt(), (4 * d).toInt())
         background = ctx.getDrawable(R.drawable.bg_button)
         isFocusable = true; isClickable = true
-        img.setImageResource(icon); img.setColorFilter(Color.WHITE)
-        txt.text = label; txt.textSize = if (compact) 11f else 10f; txt.setTextColor(Color.WHITE); txt.maxLines = 1; txt.gravity = Gravity.CENTER
+        img.setImageResource(icon); img.setColorFilter(when (icon) {
+            R.drawable.ic_delete -> ctx.getColor(R.color.danger)
+            R.drawable.ic_cut -> 0xFFE08A2E.toInt()
+            R.drawable.ic_paste -> 0xFF2E9A68.toInt()
+            R.drawable.ic_share -> 0xFF238F92.toInt()
+            else -> ctx.getColor(R.color.accent)
+        })
+        txt.text = label; txt.textSize = if (compact) 11f else 10f; txt.setTextColor(ctx.getColor(R.color.text)); txt.maxLines = 1; txt.gravity = Gravity.CENTER
         addView(img, LayoutParams((22 * d).toInt(), (22 * d).toInt()))
         addView(txt, LayoutParams(-2, -2))
         layoutParams = if (compact) LayoutParams((64 * d).toInt(), -2).apply { rightMargin = (6 * d).toInt() }
@@ -138,39 +144,69 @@ class RailButton(ctx: Context, icon: Int, label: String, compact: Boolean) : Lin
  * Dialog menus (setItems / choice lists) do not show which line the TV remote is on. This swaps the plain list for
  * a column of real focusable rows (the same blue outline as everywhere else) and keeps clicks working.
  */
-private fun tvSelector(list: android.widget.ListView?) {
-    list ?: return
+private fun tvSelector(list: android.widget.ListView?): Boolean {
+    list ?: return false
     val ctx = list.context
-    val parent = list.parent as? android.view.ViewGroup ?: return
-    val ad = list.adapter ?: return
+    val parent = list.parent as? android.view.ViewGroup ?: return false
+    val ad = list.adapter ?: return false
     val d = ctx.resources.displayMetrics.density
-    val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding((8 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt()) }
+    // Long TV menus use two short columns, so actions fit without covering the browser.
+    val twoColumns = ctx.resources.configuration.screenWidthDp >= 600 && ad.count > 6
+    val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding((6 * d).toInt(), (2 * d).toInt(), (6 * d).toInt(), (2 * d).toInt()) }
+    val focusRows = ArrayList<TextView>()
+    var pair: LinearLayout? = null
     for (i in 0 until ad.count) {
         val src = ad.getView(i, null, list)
         val label = (src.findViewById<TextView>(android.R.id.text1)?.text ?: (src as? TextView)?.text ?: "").toString()
         val checked = try { list.isItemChecked(i) } catch (_: Throwable) { false }
-        box.addView(TextView(ctx).apply {
+        val item = TextView(ctx).apply {
             text = (if (checked) "●  " else "") + label
-            textSize = 16f; setTextColor(ctx.getColor(R.color.text))
-            setPadding((16 * d).toInt(), (12 * d).toInt(), (16 * d).toInt(), (12 * d).toInt())
-            background = ctx.getDrawable(R.drawable.bg_focusable)
+            textSize = if (twoColumns) 12f else 14f; setTextColor(ctx.getColor(R.color.text))
+            maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(((if (twoColumns) 8 else 12) * d).toInt(), 0, (8 * d).toInt(), 0)
+            background = ctx.getDrawable(R.drawable.bg_menu_row)
             isFocusable = true; isClickable = true
             setOnClickListener { list.performItemClick(this, i, ad.getItemId(i)) }
-        }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, (2 * d).toInt(), 0, (2 * d).toInt()) })
+        }
+        focusRows.add(item)
+        val height = ((if (twoColumns) 30 else 40) * d).toInt()
+        if (twoColumns) {
+            if (i % 2 == 0) {
+                pair = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                box.addView(pair, LinearLayout.LayoutParams(-1, height + (2 * d).toInt()))
+            }
+            pair?.addView(item, LinearLayout.LayoutParams(0, height, 1f).apply { setMargins((1 * d).toInt(), (1 * d).toInt(), (1 * d).toInt(), (1 * d).toInt()) })
+        } else box.addView(item, LinearLayout.LayoutParams(-1, height).apply { setMargins(0, (1 * d).toInt(), 0, (1 * d).toInt()) })
     }
+    if (twoColumns && ad.count % 2 == 1) pair?.addView(android.view.View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
     val at = parent.indexOfChild(list)
     val lp = list.layoutParams
     parent.removeView(list)
     parent.addView(android.widget.ScrollView(ctx).apply { addView(box) }, at, lp)
     // Start on the ticked line for choice lists, otherwise on the first line.
-    val first = (0 until box.childCount).firstOrNull { try { list.isItemChecked(it) } catch (_: Throwable) { false } } ?: 0
-    box.getChildAt(first)?.requestFocus()
+    val first = (0 until ad.count).firstOrNull { try { list.isItemChecked(it) } catch (_: Throwable) { false } } ?: 0
+    // Reapply focus after dialog layout; some TVs move it back to the underlying file tile.
+    focusRows.getOrNull(first)?.requestFocus()
+    box.post { focusRows.getOrNull(first)?.requestFocus() }
+    return true
 }
 
 fun android.app.AlertDialog.Builder.showTv(): android.app.AlertDialog {
-    val d = create(); d.show(); tvSelector(d.listView); return d
+    val d = create(); d.show()
+    if (tvSelector(d.listView)) compactMenu(d.window, d.context)
+    return d
 }
 
 fun androidx.appcompat.app.AlertDialog.Builder.showTv(): androidx.appcompat.app.AlertDialog {
-    val d = create(); d.show(); tvSelector(d.listView); return d
+    val d = create(); d.show()
+    if (tvSelector(d.listView)) compactMenu(d.window, d.context)
+    return d
+}
+
+private fun compactMenu(window: android.view.Window?, ctx: Context) {
+    // A percentage of the screen keeps the same menu usable on phones and TVs.
+    val screen = ctx.resources.displayMetrics.widthPixels
+    val width = minOf((340 * ctx.resources.displayMetrics.density).toInt(), (screen * 0.88f).toInt())
+    window?.setLayout(width, android.view.WindowManager.LayoutParams.WRAP_CONTENT)
 }

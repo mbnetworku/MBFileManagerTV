@@ -101,7 +101,7 @@ object Fs {
         } catch (e: IOException) {
             val parent = file.parentFile ?: throw e
             val pd = docFor(ctx, parent, true) ?: throw e
-            pd.findFile(file.name)?.delete()
+            if (pd.findFile(file.name) != null) throw IOException("Destination already exists; refusing an unsafe replacement")
             val created = pd.createFile(mimeFor(file.name), file.name) ?: throw e
             // Some providers add an extension to the name; put it back if so.
             if (created.name != file.name) created.renameTo(file.name)

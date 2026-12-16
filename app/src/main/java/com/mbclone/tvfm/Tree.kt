@@ -28,10 +28,11 @@ class Section(val title: String?, val key: String, val items: List<SideItem>, va
 class IconStyle(val res: Int, val tint: Int?, val label: String?)
 
 object FileIcons {
-    private val red = 0xFFE5484D.toInt(); private val blue = 0xFF3B82F6.toInt(); private val green = 0xFF22A06B.toInt()
-    private val orange = 0xFFF2711C.toInt(); private val gray = 0xFF7D8798.toInt(); private val brown = 0xFFA27B3E.toInt()
-    private val purple = 0xFFA855F7.toInt(); private val violet = 0xFF8B5CF6.toInt(); private val teal = 0xFF14B8A6.toInt()
-    private val android = 0xFF3DDC84.toInt()
+    // Keep file types easy to spot with the familiar colors used by common document apps.
+    private val red = 0xFFFF5B68.toInt(); private val blue = 0xFF4DA3FF.toInt(); private val green = 0xFF42C98A.toInt()
+    private val orange = 0xFFFFA34D.toInt(); private val gray = 0xFF9BA8BB.toInt(); private val brown = 0xFFD99A62.toInt()
+    private val purple = 0xFFB28AFF.toInt(); private val violet = 0xFFBE83FF.toInt(); private val teal = 0xFF42D0C4.toInt()
+    private val android = 0xFF8CC96B.toInt()
 
     fun of(f: File, isDir: Boolean): IconStyle {
         if (isDir) return IconStyle(R.drawable.ic_folder, null, null)
@@ -64,7 +65,8 @@ class SideAdapter(
     private val ctx: Context,
     private val onOpen: (File) -> Unit,
     private val afterClick: () -> Unit,
-    private val showHidden: () -> Boolean
+    private val showHidden: () -> Boolean,
+    private val focusContent: () -> Unit
 ) : RecyclerView.Adapter<SideAdapter.VH>() {
 
     var items = ArrayList<SideItem>()
@@ -83,6 +85,11 @@ class SideAdapter(
     override fun onAttachedToRecyclerView(r: RecyclerView) { rv = r }
 
     fun setSections(list: List<Section>, driveRoots: List<File>) { sections = list; roots = driveRoots; flatten() }
+
+    /** Starts the TV sidebar with secondary sections folded; users can expand them when needed. */
+    fun collapseSection(key: String) {
+        if (collapsed.add(key)) flatten()
+    }
 
     private fun flatten() {
         val out = ArrayList<SideItem>()
@@ -103,23 +110,23 @@ class SideAdapter(
             layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(0, dp(1), 0, dp(1)) }
         }
         val indent = View(ctx)
-        val chev = ImageView(ctx).apply { setColorFilter(0xFF8E99AB.toInt()) }
+        val chev = ImageView(ctx).apply { setColorFilter(ctx.getColor(R.color.text_dim)) }
         val icon = ImageView(ctx)
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val title = TextView(ctx).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setTextColor(ctx.getColor(R.color.text)) }
         val sub = TextView(ctx).apply { maxLines = 1; textSize = 11f; setTextColor(ctx.getColor(R.color.text_dim)) }
-        val fold = ImageView(ctx).apply { setColorFilter(0xFF8E99AB.toInt()) }
+        val fold = ImageView(ctx).apply { setColorFilter(ctx.getColor(R.color.text_dim)) }
         col.addView(title); col.addView(sub)
         row.addView(indent, LinearLayout.LayoutParams(0, 1))
-        row.addView(chev, LinearLayout.LayoutParams(dp(18), dp(18)))
-        row.addView(icon, LinearLayout.LayoutParams(dp(24), dp(24)).apply { leftMargin = dp(2); rightMargin = dp(12) })
+        row.addView(chev, LinearLayout.LayoutParams(dp(13), dp(13)))
+        row.addView(icon, LinearLayout.LayoutParams(dp(17), dp(17)).apply { leftMargin = dp(2); rightMargin = dp(7) })
         row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(fold, LinearLayout.LayoutParams(dp(20), dp(20)))
         if (type == 0) {
-            row.setPadding(dp(12), dp(14), dp(12), dp(4)); chev.visibility = View.GONE; icon.visibility = View.GONE
+            row.setPadding(dp(10), dp(8), dp(10), dp(3)); chev.visibility = View.GONE; icon.visibility = View.GONE
             row.isFocusable = true; row.isClickable = true; row.background = ctx.getDrawable(R.drawable.bg_side)
         } else {
-            row.background = ctx.getDrawable(R.drawable.bg_side); row.setPadding(dp(10), dp(8), dp(12), dp(8)); row.isFocusable = true; row.isClickable = true
+            row.background = ctx.getDrawable(R.drawable.bg_side); row.setPadding(dp(8), dp(4), dp(9), dp(4)); row.isFocusable = true; row.isClickable = true
         }
         return VH(row, indent, chev, icon, title, sub, fold)
     }
@@ -127,29 +134,31 @@ class SideAdapter(
     override fun onBindViewHolder(h: VH, pos: Int) {
         when (val item = items[pos]) {
             is SHeader -> {
-                h.title.text = item.text; h.title.textSize = 11f; h.title.setTextColor(0xFF9AA6BA.toInt()); h.title.letterSpacing = 0.06f
+                h.title.text = item.text; h.title.textSize = 10f; h.title.setTextColor(ctx.getColor(R.color.text_dim)); h.title.letterSpacing = 0.08f
                 h.sub.visibility = View.GONE
                 h.fold.visibility = if (item.collapsible) View.VISIBLE else View.GONE
-                h.fold.setImageResource(if (collapsed.contains(item.key)) R.drawable.ic_expand else R.drawable.ic_expand)
+                h.fold.setImageResource(R.drawable.ic_expand); h.fold.setColorFilter(ctx.getColor(R.color.text_dim))
                 h.fold.rotation = if (collapsed.contains(item.key)) 0f else 180f
                 h.row.isSelected = false
                 h.row.setOnClickListener { if (item.collapsible) { if (!collapsed.add(item.key)) collapsed.remove(item.key); flatten(); current?.let { reveal(it) } } }
                 h.row.setOnKeyListener(null)
             }
             is SLink -> {
-                h.title.textSize = 14f; h.title.setTextColor(ctx.getColor(R.color.text)); h.title.letterSpacing = 0f
+                h.title.textSize = 12f; h.title.setTextColor(ctx.getColor(R.color.text)); h.title.letterSpacing = 0f
                 h.indent.layoutParams.width = 0; h.chev.visibility = View.GONE; h.fold.visibility = View.GONE
                 h.icon.visibility = View.VISIBLE; h.icon.setImageResource(item.icon); h.icon.setColorFilter(item.tint)
                 h.title.text = item.label
                 h.sub.text = item.sub ?: ""; h.sub.visibility = if (item.sub.isNullOrEmpty()) View.GONE else View.VISIBLE
                 h.row.isSelected = (item.key != null && item.key == currentKey) || (item.dir != null && currentKey == null && item.dir == current)
                 h.row.setOnClickListener { afterClick(); val d = item.dir; if (d != null) onOpen(d) else item.action?.invoke() }
-                h.row.setOnKeyListener(null)
+                h.row.setOnKeyListener { _, code, ev ->
+                    if (ev.action == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_RIGHT) { focusContent(); true } else false
+                }
             }
             is SNode -> {
-                h.title.textSize = 14f; h.title.setTextColor(ctx.getColor(R.color.text)); h.title.letterSpacing = 0f
-                h.indent.layoutParams.width = dp(14 * item.depth)
-                h.chev.visibility = View.VISIBLE; h.fold.visibility = View.GONE
+                h.title.textSize = 12f; h.title.setTextColor(ctx.getColor(R.color.text)); h.title.letterSpacing = 0f
+                h.indent.layoutParams.width = dp(12 * item.depth.coerceAtMost(5))
+                h.chev.visibility = View.VISIBLE; h.chev.setColorFilter(ctx.getColor(R.color.text_dim)); h.fold.visibility = View.GONE
                 h.chev.setImageResource(if (item.expanded) R.drawable.ic_expand else R.drawable.ic_chevron)
                 h.icon.visibility = View.VISIBLE; h.icon.setImageResource(item.icon)
                 if (item.tint == null) h.icon.clearColorFilter() else h.icon.setColorFilter(item.tint)
@@ -157,7 +166,8 @@ class SideAdapter(
                 h.sub.text = item.sub ?: ""; h.sub.visibility = if (item.sub.isNullOrEmpty()) View.GONE else View.VISIBLE
                 h.row.isSelected = currentKey == null && item.file == current
                 h.chev.setOnClickListener { toggle(item) }                      // touch: the little arrow only expands/collapses
-                h.row.setOnClickListener { afterClick(); onOpen(item.file); if (!item.expanded) toggle(item) }
+                // Opening a folder in the file pane must not also grow the sidebar tree.
+                h.row.setOnClickListener { afterClick(); onOpen(item.file) }
                 h.row.setOnKeyListener { _, code, ev ->
                     if (ev.action != KeyEvent.ACTION_DOWN) false
                     else when (code) {
@@ -208,30 +218,43 @@ class SideAdapter(
     /** Marks a library view (Images, Recent...) as the open one, or clears it with null. */
     fun markOpen(k: String?) { currentKey = k; notifyDataSetChanged() }
 
-    /** Opens the tree down to [target] and highlights it. */
+    /** Moves the remote from the file list to the current place in the sidebar. */
+    fun focusCurrent(): Boolean {
+        val target = current
+        val at = if (currentKey != null) {
+            items.indexOfFirst { it is SLink && it.key == currentKey }
+        } else {
+            val linked = items.indexOfFirst { it is SLink && it.dir == target }
+            if (linked >= 0) linked else {
+                val visible = items.filterIsInstance<SNode>().filter { node ->
+                    target != null && (target.path == node.file.path || target.path.startsWith(node.file.path + File.separator))
+                }.maxByOrNull { it.depth }
+                items.indexOfFirst { it is SNode && visible?.file == it.file }
+            }
+        }
+        if (at < 0) return false
+        rv?.scrollToPosition(at)
+        rv?.post { rv?.findViewHolderForAdapterPosition(at)?.itemView?.requestFocus() }
+        return true
+    }
+
+    /** Marks the current drive or visible tree folder without unfolding every parent folder. */
     fun reveal(target: File) {
         current = target
-        bg.execute {
-            val root = roots.filter { target.path == it.path || target.path.startsWith(it.path + "/") }.maxByOrNull { it.path.length }
-            val chain = ArrayList<File>()
-            if (root != null) { var p: File? = target.parentFile; while (p != null && p.path.length >= root.path.length) { chain.add(0, p); p = p.parentFile } }
-            val loaded = chain.map { it to listDirs(it) }
-            ui.post {
-                for ((dir, kids) in loaded) {
-                    val i = items.indexOfFirst { it is SNode && it.file == dir }
-                    if (i < 0) continue
-                    val n = items[i] as SNode
-                    if (!n.expanded) { n.expanded = true; items.addAll(i + 1, kids.map { SNode(it, it.name, n.depth + 1, R.drawable.ic_folder, null) }) }
-                }
-                notifyDataSetChanged()
-                val at = items.indexOfFirst { (it is SNode && it.file == target) || (it is SLink && it.dir == target) }
-                if (at >= 0 && rv?.hasFocus() != true) {
-                    // Keep the drive's own row in view when the folder is close to it; otherwise show the folder itself.
-                    val driveIdx = items.indexOfFirst { it is SNode && it.depth == 0 && root != null && it.file == root }
-                    val tgt = if (driveIdx >= 0 && at - driveIdx <= 8) driveIdx else at
-                    (rv?.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.scrollToPositionWithOffset(tgt, 0) ?: rv?.scrollToPosition(tgt)
-                }
-            }
+        notifyDataSetChanged()
+        val root = roots.filter { target.path == it.path || target.path.startsWith(it.path + File.separator) }
+            .maxByOrNull { it.path.length }
+        val visible = items.filterIsInstance<SNode>()
+        val currentNode = visible.filter { node ->
+            target.path == node.file.path || target.path.startsWith(node.file.path + File.separator)
+        }.maxByOrNull { it.depth }
+        val selectedFile = currentNode?.file ?: root
+        val at = items.indexOfFirst { item ->
+            (item is SNode && item.file == selectedFile) || (item is SLink && item.dir == target)
+        }
+        if (at >= 0 && rv?.hasFocus() != true) {
+            (rv?.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.scrollToPositionWithOffset(at, 0)
+                ?: rv?.scrollToPosition(at)
         }
     }
 }

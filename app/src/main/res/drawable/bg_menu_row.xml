@@ -1,0 +1,6 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Menu rows are more frosted than file cards so background filenames cannot compete with actions. -->
+    <item android:state_focused="true"><shape><solid android:color="#FFE8F4FC"/><corners android:radius="7dp"/><stroke android:width="2dp" android:color="#FF2788CE"/></shape></item>
+    <item android:state_pressed="true"><shape><solid android:color="#FFDDECF6"/><corners android:radius="7dp"/></shape></item>
+    <item><shape><solid android:color="#33CAD7E2"/><corners android:radius="7dp"/></shape></item>
+</selector>
