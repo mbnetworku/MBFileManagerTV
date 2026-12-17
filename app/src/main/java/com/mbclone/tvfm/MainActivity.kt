@@ -862,7 +862,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun moreMenu() {
         val labels = arrayOf("Select", "Toggle favorite", "Go up", "Toggle hidden", "Refresh",
-            "Select all", "Properties", "Network & Cloud", "Apps", "Duplicate finder", "Appearance", "Help")
+            "Select all", "Properties", "Network & Cloud", "Apps", "Duplicate finder", "Appearance", "Check for updates", "Help")
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("More")
             .setItems(labels) { _, i ->
                 when (i) {
@@ -878,7 +878,8 @@ class MainActivity : AppCompatActivity() {
                     9 -> openChild(Intent(this, DuplicatesActivity::class.java)
                         .putExtra("root", (Volumes.of(this, cwd)?.root ?: Environment.getExternalStorageDirectory()).path))
                     10 -> appearanceDialog()
-                    11 -> helpDialog()
+                    11 -> Updater.check(this)          // look for a newer release on GitHub
+                    12 -> helpDialog()
                 }
             }.showTv()
     }

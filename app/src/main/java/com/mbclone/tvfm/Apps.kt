@@ -3,6 +3,7 @@ package com.mbclone.tvfm
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -42,7 +43,7 @@ class AppsActivity : AppCompatActivity() {
             val rows = list.map {
                 val ai = it.applicationInfo
                 Row(pm.getApplicationLabel(ai).toString(), it.packageName,
-                    "v${it.versionName ?: "?"}\n" + Util.size(File(ai.sourceDir).length()), pm.getApplicationIcon(ai))
+                    "v${it.versionName ?: "?"}${if (ai.enabled) "" else " (disabled)"}\n" + Util.size(File(ai.sourceDir).length()), pm.getApplicationIcon(ai))
             }
             runOnUiThread {
                 apps = list; adapter.rows = rows
@@ -54,7 +55,8 @@ class AppsActivity : AppCompatActivity() {
 
     private fun appDialog(p: PackageInfo) {
         val name = packageManager.getApplicationLabel(p.applicationInfo).toString()
-        val labels = arrayOf("Open", "Uninstall", "Back up APK to Download", "App info (system settings)")
+        val enabled = p.applicationInfo.enabled
+        val labels = arrayOf("Open", "Uninstall", "Extract APK to Download", if (enabled) "Disable app" else "Enable app", "App info (system settings)")
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle(name)
             .setItems(labels) { _, i ->
                 when (i) {
@@ -64,10 +66,29 @@ class AppsActivity : AppCompatActivity() {
                     1 -> try { startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:${p.packageName}"))) }
                          catch (_: Throwable) { Util.toast(this, "Cannot uninstall this app") }
                     2 -> backup(p, name)
-                    3 -> try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${p.packageName}"))) }
+                    3 -> setEnabled(p, !enabled)
+                    4 -> try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${p.packageName}"))) }
                          catch (_: Throwable) { Util.toast(this, "This TV has no app info screen") }
                 }
             }.showTv()
+    }
+
+    /**
+     * Turns an app off or on. Android only lets the system (or a rooted/ADB shell) do this directly,
+     * so we try, and if the TV refuses we open the app's own settings page where "Disable" lives.
+     */
+    private fun setEnabled(p: PackageInfo, enable: Boolean) {
+        val state = if (enable) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    else PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+        try {
+            packageManager.setApplicationEnabledSetting(p.packageName, state, 0)
+            Util.toast(this, if (enable) "App enabled" else "App disabled")
+            load()
+        } catch (_: Throwable) {
+            Util.toast(this, "Android does not allow this here - use the Disable button on the next screen")
+            try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${p.packageName}"))) }
+            catch (_: Throwable) { Util.toast(this, "This TV has no app info screen") }
+        }
     }
 
     /** Copies the app's APK to Download/AppBackups. */
