@@ -29,3 +29,9 @@ This is the Kotlin Android project for MB Files. It runs on Android TV with a D-
 ## Repository
 
 The project repository is `https://github.com/mbnetworku/MBFileManagerTV`. Push source changes only when the user explicitly asks in the active request. Keep signing material, APK outputs, local machine settings and build caches out of commits.
+
+## Downloads and security documentation
+
+- The README download button expects `MBFileManagerTV.apk` and `SHA256SUMS.txt` on the latest GitHub Release. Keep those names stable; follow `docs/RELEASING.md` when publishing an authorized update.
+- `SECURITY.md` describes permissions, private reporting, and existing network/credential limitations. Do not claim these limitations are fixed without code changes and validation.
+- Keep README test status tied to the version actually tested. A signature check or build pass does not establish TV functionality.
