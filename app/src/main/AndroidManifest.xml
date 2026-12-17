@@ -21,6 +21,7 @@
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
     <application
+        android:name=".MbFilesApp"
         android:allowBackup="false"
         android:largeHeap="true"
         android:banner="@drawable/tv_banner"
@@ -35,7 +36,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation"
             android:windowSoftInputMode="adjustPan">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -45,18 +46,18 @@
         </activity>
 
         <activity android:name=".PlayerActivity" android:exported="false"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode" />
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation" />
         <activity android:name=".TextEditorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".remote.RemoteHomeActivity" android:exported="false" />
         <activity android:name=".remote.RemoteBrowserActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PdfViewerActivity" android:exported="false"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode" />
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation" />
         <activity android:name=".PhotoEditorActivity" android:exported="false" android:windowSoftInputMode="adjustPan"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode" />
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation" />
         <activity android:name=".VideoEditorActivity" android:exported="false"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode" />
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation" />
         <activity android:name=".OfficeActivity" android:exported="false"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode" />
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation" />
         <activity android:name=".TrashActivity" android:exported="false" />
         <activity android:name=".AppsActivity" android:exported="false" />
         <activity android:name=".DuplicatesActivity" android:exported="false" />
@@ -70,6 +71,9 @@
             android:name=".OpService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Android returns split APK installation results to this private receiver. -->
+        <receiver android:name=".ApkmInstallResult" android:exported="false" />
 
         <!-- Lets other apps (video player, installer...) read a file we hand them. -->
         <provider

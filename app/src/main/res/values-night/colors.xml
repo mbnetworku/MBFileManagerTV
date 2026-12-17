@@ -1,0 +1,11 @@
+<resources>
+    <!-- The device's dark setting and the manual Dark choice share this deep neutral palette. -->
+    <color name="bg">#FF0B1016</color>
+    <color name="panel">#FF151D26</color>
+    <color name="row">#FF1D2630</color>
+    <color name="accent">#FF73C7FF</color>
+    <color name="accent_dim">#FF1D3D54</color>
+    <color name="text">#FFF1F5F9</color>
+    <color name="text_dim">#FFAAB7C6</color>
+    <color name="danger">#FFFF7A88</color>
+</resources>

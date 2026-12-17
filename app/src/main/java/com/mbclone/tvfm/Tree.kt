@@ -46,7 +46,8 @@ object FileIcons {
             "txt", "log", "md", "ini", "conf", "cfg", "srt" -> IconStyle(R.drawable.ic_doc, gray, "TXT")
             "json", "xml", "html", "js", "css", "sh", "m3u" -> IconStyle(R.drawable.ic_doc, gray, e.uppercase().take(4))
             "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "tgz", "zst" -> IconStyle(R.drawable.ic_doc, brown, e.uppercase().take(3))
-            "apk", "xapk", "apks", "apkm" -> IconStyle(R.drawable.ic_doc, android, "APK")
+            "apk", "xapk", "apks" -> IconStyle(R.drawable.ic_doc, android, "APK")
+            "apkm" -> IconStyle(R.drawable.ic_doc, android, "APKM")
             else -> when (Util.kindOf(f, false)) {
                 Kind.IMAGE -> IconStyle(R.drawable.ic_image, teal, null)
                 Kind.VIDEO -> IconStyle(R.drawable.ic_movie, violet, null)

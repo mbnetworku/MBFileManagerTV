@@ -1,0 +1,4 @@
+<!-- Dark surfaces preserve clear focus borders and readable file names. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="315" android:startColor="#FF0B1016" android:centerColor="#FF202731" android:endColor="#FF1A2028" />
+</shape>

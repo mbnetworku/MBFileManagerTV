@@ -30,7 +30,7 @@ object Util {
             "mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "ts", "m4v", "3gp", "mpg", "mpeg" -> Kind.VIDEO
             "mp3", "flac", "wav", "aac", "m4a", "ogg", "opus", "wma" -> Kind.AUDIO
             "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "tgz", "tbz2", "tbz", "txz" -> Kind.ARCHIVE
-            "apk", "xapk", "apks" -> Kind.APK
+            "apk", "xapk", "apks", "apkm" -> Kind.APK
             "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "tsv", "txt", "srt", "log", "json", "xml", "csv", "html" -> Kind.DOC
             else -> Kind.OTHER
         }
@@ -51,6 +51,8 @@ object Util {
 
     /** Opens a file with whatever app can handle it (video player, installer, etc.). */
     fun open(ctx: Context, f: File) {
+        // An APKM bundles several APKs, so it needs a split-package install session.
+        if (ext(f.name) == "apkm") { ApkmInstaller.install(ctx, f); return }
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext(f.name)) ?: "*/*"
         val isApk = ext(f.name) == "apk"
         // Android 8+ asks the user to allow "install unknown apps" for this app first.

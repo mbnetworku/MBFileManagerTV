@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity() {
         val searchMode: Boolean, val query: String, val library: Lib?, val title: String?
     )
     private var returnSnapshot: BrowserSnapshot? = null
+    private var pendingSavedBrowser: BrowserSnapshot? = null
     private var resumeOwnsRestore = false
     private var started = false
     private var pendingAfterGrant: (() -> Unit)? = null
@@ -91,6 +92,18 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         prefs = getSharedPreferences("main", Context.MODE_PRIVATE)
+        // Preserve the open folder, cursor and clipboard when a theme change recreates this screen.
+        if (b != null) {
+            clip = b.getStringArrayList("clip")?.map { File(it) } ?: emptyList()
+            clipCut = b.getBoolean("clipCut")
+            selected.addAll(b.getStringArrayList("selected") ?: emptyList())
+            selectMode = b.getBoolean("selectMode")
+            pendingSavedBrowser = BrowserSnapshot(
+                b.getString("dir") ?: cwd.path, b.getInt("position"), b.getString("focus"),
+                b.getBoolean("search"), b.getString("query") ?: "",
+                b.getString("library")?.let { name -> Lib.values().firstOrNull { it.name == name } },
+                b.getString("title"))
+        }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)   // do not sleep in the middle of browsing/copying
         buildUi()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -116,6 +129,11 @@ class MainActivity : AppCompatActivity() {
                 val last = prefs.getString("last", null)?.let { File(it) }
                 rebuildSide()
                 go(if (last != null && last.isDirectory) last else Environment.getExternalStorageDirectory(), null)
+                pendingSavedBrowser?.let { snapshot ->
+                    pendingSavedBrowser = null
+                    returnSnapshot = snapshot
+                    restoreBrowser()
+                }
             } else if (returnSnapshot != null && resumeOwnsRestore) {
                 resumeOwnsRestore = false
                 restoreBrowser()
@@ -126,6 +144,21 @@ class MainActivity : AppCompatActivity() {
             root.visibility = View.GONE; gate.visibility = View.VISIBLE
             gate.findViewWithTag<View>("grant")?.requestFocus()
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("dir", cwd.path)
+        outState.putInt("position", lastPos)
+        outState.putString("focus", adapter.items.getOrNull(lastPos)?.file?.path)
+        outState.putBoolean("search", searchMode)
+        outState.putString("query", searchQuery)
+        outState.putString("library", libMode?.name)
+        outState.putString("title", viewTitle)
+        outState.putStringArrayList("clip", ArrayList(clip.map { it.path }))
+        outState.putBoolean("clipCut", clipCut)
+        outState.putStringArrayList("selected", ArrayList(selected))
+        outState.putBoolean("selectMode", selectMode)
+        super.onSaveInstanceState(outState)
     }
 
     // =====================================================================================
@@ -221,6 +254,7 @@ class MainActivity : AppCompatActivity() {
             R.drawable.ic_search -> "Search"
             R.drawable.ic_add -> "Create"
             R.drawable.ic_sort -> "Sort"
+            R.drawable.ic_settings -> "Appearance"
             R.drawable.ic_more -> "More actions"
             else -> "Change view"
         }
@@ -354,6 +388,9 @@ class MainActivity : AppCompatActivity() {
         tools.addView(viewAction.first)
         if (compact) tools.addView(iconBtn(R.drawable.ic_sort) { sortDialog() })
         else tools.addView(labeledTool(R.drawable.ic_sort, "Sort") { sortDialog() }.first)
+        // Keep appearance one click away on TV and in the phone's scrolling tool strip.
+        if (compact) tools.addView(iconBtn(R.drawable.ic_settings) { appearanceDialog() })
+        else tools.addView(labeledTool(R.drawable.ic_settings, "Theme") { appearanceDialog() }.first)
         if (compact) top.addView(iconBtn(R.drawable.ic_more) { moreMenu() })
         else top.addView(labeledTool(R.drawable.ic_more, "More") { moreMenu() }.first)
         top.setBackgroundResource(R.drawable.glass_panel)
@@ -825,7 +862,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun moreMenu() {
         val labels = arrayOf("Select", "Toggle favorite", "Go up", "Toggle hidden", "Refresh",
-            "Select all", "Properties", "Network & Cloud", "Apps", "Duplicate finder", "Help")
+            "Select all", "Properties", "Network & Cloud", "Apps", "Duplicate finder", "Appearance", "Help")
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("More")
             .setItems(labels) { _, i ->
                 when (i) {
@@ -840,9 +877,21 @@ class MainActivity : AppCompatActivity() {
                     8 -> openChild(Intent(this, AppsActivity::class.java))
                     9 -> openChild(Intent(this, DuplicatesActivity::class.java)
                         .putExtra("root", (Volumes.of(this, cwd)?.root ?: Environment.getExternalStorageDirectory()).path))
-                    10 -> helpDialog()
+                    10 -> appearanceDialog()
+                    11 -> helpDialog()
                 }
             }.showTv()
+    }
+
+    private fun appearanceDialog() {
+        val choices = arrayOf("Use device setting", "Light", "Dark")
+        val modes = arrayOf(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK)
+        val current = modes.indexOf(Appearance.current(this)).coerceAtLeast(0)
+        AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Appearance")
+            .setSingleChoiceItems(choices, current) { dialog, index ->
+                dialog.dismiss()
+                Appearance.choose(this, modes[index])
+            }.setNegativeButton("Cancel", null).showTv()
     }
 
     /** The "+" button: new folder or new empty text file. */
@@ -1028,6 +1077,7 @@ class MainActivity : AppCompatActivity() {
         fun add(l: String, a: () -> Unit) { labels.add(l); acts.add(a) }
 
         if (single && selected.isEmpty()) add("Open") { onEntryClick(e) }
+        if (single && Util.ext(t[0].name) == "apkm") add("Install APKM") { ApkmInstaller.install(this, t[0]) }
         add("Copy") { setClip(t, false) }
         add("Move") { setClip(t, true) }
         if (clip.isNotEmpty() && e.isDir && single && selected.isEmpty()) add("Paste here") { paste(e.file) }

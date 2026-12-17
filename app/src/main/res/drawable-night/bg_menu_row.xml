@@ -1,0 +1,7 @@
+<!-- Dark surfaces preserve clear focus borders and readable file names. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Menu rows are more frosted than file cards so background filenames cannot compete with actions. -->
+    <item android:state_focused="true"><shape><solid android:color="#FF1B384D"/><corners android:radius="7dp"/><stroke android:width="2dp" android:color="#FF67C4FF"/></shape></item>
+    <item android:state_pressed="true"><shape><solid android:color="#FF244158"/><corners android:radius="7dp"/></shape></item>
+    <item><shape><solid android:color="#332D475D"/><corners android:radius="7dp"/></shape></item>
+</selector>
